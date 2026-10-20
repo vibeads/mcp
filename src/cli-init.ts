@@ -1,23 +1,25 @@
 #!/usr/bin/env node
 /**
- * vibeads-mcp-init — interactive setup helper
+ * vibeads-mcp --init: interactive setup helper
  *
  * Generates a ready-to-paste MCP client config snippet for Claude Desktop,
- * Cursor, Cline, or any other MCP-compatible client.
+ * Cursor, Cline, or any other MCP-compatible client. These configs use an API
+ * key; clients that can sign in with OAuth are pointed at the hosted server.
  *
  * Usage:
- *   npx @vibeads/mcp-init
+ *   npx -y @vibeads/mcp --init
  */
 
 import { platform, homedir } from "node:os";
 import { join } from "node:path";
 
 const API_KEY_URL = "https://getvibeads.com/app/settings/mcp";
+const HOSTED_URL = "https://getvibeads.com/api/mcp";
 
 function printBanner() {
   console.log();
   console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-  console.log("  VibeAds MCP Server — Setup");
+  console.log("  VibeAds MCP Server: setup");
   console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
   console.log();
 }
@@ -88,12 +90,25 @@ function printApiKeyInstructions() {
   console.log("─── Get your API key ──────────────────────────────────");
   console.log();
   console.log(`  1. Go to: ${API_KEY_URL}`);
-  console.log("  2. Click 'Generate new key'");
+  console.log("  2. Click 'New key', name it, and click 'Generate'");
   console.log("  3. Copy the key (starts with vba_mcp_...)");
-  console.log("  4. Paste it into the config above, replacing YOUR_KEY_HERE");
+  console.log("  4. Paste it into a config below, replacing YOUR_KEY_HERE");
   console.log();
   console.log("  Read tools are read-only. Write tools run inside safety");
-  console.log("  guardrails — publishing always needs your approval in the browser.");
+  console.log("  guardrails: with a key, publishing always needs your approval");
+  console.log("  in the browser.");
+  console.log();
+}
+
+function printSignInNote() {
+  console.log("─── Using ChatGPT, Claude or Claude Code? ─────────────");
+  console.log();
+  console.log("  You can skip the key: add the hosted server and sign in to");
+  console.log(`  VibeAds when the app asks. Server address: ${HOSTED_URL}`);
+  console.log("  Claude Code:");
+  console.log(`    claude mcp add --transport http --callback-port 31790 vibeads ${HOSTED_URL}`);
+  console.log("  then open /mcp and sign in. Steps for each app:");
+  console.log("  https://getvibeads.com/docs/integrations/mcp-server");
   console.log();
 }
 
@@ -119,6 +134,7 @@ function printFooter() {
 
 function main() {
   printBanner();
+  printSignInNote();
   printApiKeyInstructions();
   printClaudeDesktopConfig();
   printCursorConfig();

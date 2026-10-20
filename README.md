@@ -4,25 +4,31 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![MCP](https://img.shields.io/badge/MCP-compatible-blue)](https://modelcontextprotocol.io)
 
-> **Talk to your Google Ads account from Claude Desktop, Cursor, or any MCP client.**
+> **Talk to your Google Ads account from ChatGPT, Claude, Claude Code, Cursor or any MCP client.**
 >
 > Built for local service businesses: 35 categories, 32 of them with tuned keywords, CPC benchmarks and funnel templates.
 
-The official [Model Context Protocol](https://modelcontextprotocol.io) server for [VibeAds](https://getvibeads.com). Ask Claude questions like "which search terms are wasting my budget?" or "what's my account health score?" and get answers pulled from your live campaign data.
+The official [Model Context Protocol](https://modelcontextprotocol.io) server for [VibeAds](https://getvibeads.com). Ask your assistant questions like "which search terms are wasting my budget?" or "what's my account health score?" and get answers pulled from your live campaign data.
 
-Unlike generic Google Ads MCP servers, this one is pre-tuned for **local service businesses** and rolls up 35+ diagnostic rules into a single 0-100 account health score across 6 dimensions. On Pro/Max plans it can also draft campaign strategies, execute guarded optimizations, add ad groups, and kick off publish flows, with a human always approving anything that spends money.
+Unlike generic Google Ads MCP servers, this one is pre-tuned for **local service businesses** and rolls up 35+ diagnostic rules into a single 0-100 account health score across 6 dimensions. On Pro/Max plans it can also draft campaign strategies, apply guarded optimizations, edit keywords, bids and budgets, add ad groups, and publish, with you confirming anything that spends money.
+
+There are two ways to connect, and both reach the same 29 tools:
+
+- **Sign in (OAuth).** Add the hosted server, `https://getvibeads.com/api/mcp`, in ChatGPT, Claude, Meta AI or Claude Code and sign in to VibeAds when it asks. No key and nothing to install.
+- **API key.** For Cursor, Cline, Windsurf and any client that can't sign in: create a `vba_mcp_` key and use this npm package, or send the key to the hosted server in a header.
 
 ---
 
 ## Features
 
-- 🎯 **Local-service-first** — 27 home-service verticals plus 8 professional/lead-gen ones; 32 of them have their own keyword seeds, CPC benchmarks, audience segments and funnel template
-- 📊 **Account Health Score 0-100** — weighted across 6 dimensions (Tracking, Keywords, Budget, Creative, Targeting, Performance)
-- 🔍 **Search term waste detection** — finds every dollar burning on zero-conversion terms
-- 💡 **Diagnostic rollup** — 35+ rules from VibeAds' optimization engine, ranked by severity
-- ✍️ **Write tools (Pro/Max)** — draft strategies, approve optimizations, and start publish flows through the VibeAds gateway
-- 🔒 **Safe by design** — read tools can't modify anything; write tools run inside VibeAds' safety guardrails, and publishing always requires a human to approve in the browser
-- ⚡ **No GAQL required** — ask questions in natural language, get markdown answers
+- 🎯 **Local-service-first:** 27 home-service verticals plus 8 professional/lead-gen ones; 32 of them have their own keyword seeds, CPC benchmarks, audience segments and funnel template
+- 📊 **Account Health Score 0-100:** weighted across 6 dimensions (Tracking, Keywords, Budget, Creative, Targeting, Performance)
+- 🔍 **Search term waste detection:** finds every dollar burning on zero-conversion terms
+- 💡 **Diagnostic rollup:** 35+ rules from VibeAds' optimization engine, ranked by severity
+- ✍️ **Write tools (Pro/Max):** draft strategies, apply optimizations, edit keywords, bids and budgets, and publish through the VibeAds gateway
+- 🔐 **Sign in or use a key:** OAuth sign-in for assistants that support it, a revocable API key for everything else. Your Google login never reaches the assistant
+- 🔒 **Safe by design:** read tools can't modify anything; write tools run inside VibeAds' safety guardrails, and nothing spends money without you confirming it
+- ⚡ **No GAQL required:** ask questions in natural language, get markdown answers
 
 ---
 
@@ -36,21 +42,58 @@ Consulting, SaaS and B2B services use generic defaults, and so does any other ca
 
 ---
 
-## Installation
+## Connect
 
-> **Using ChatGPT, Claude or Meta AI?** You don't need this package or a key: add the hosted server, `https://getvibeads.com/api/mcp`, in the assistant and sign in to VibeAds when it asks. Steps for each assistant: [Connect ChatGPT, Claude or Meta AI](https://getvibeads.com/docs/integrations/ai-assistants). This package is for clients that run tools on your computer, such as Claude Code, Cursor and Cline.
+| | Sign in (OAuth) | API key |
+|---|---|---|
+| **For** | ChatGPT, Claude (claude.ai and Claude Desktop), Meta AI, Claude Code | Cursor, Cline, Windsurf and any other MCP client (Claude Code too, if you prefer a key) |
+| **How** | Add `https://getvibeads.com/api/mcp`; the app opens VibeAds, where you sign in and press **Allow access** | Create a `vba_mcp_` key, then run this package or send the key to the hosted server in a header |
+| **Publishing a campaign or starting a paused one** | ChatGPT, Claude and Meta AI: a Search campaign within the daily limit you allow assistants, after you confirm its budget in the chat; anything else gets an approval link. Claude Code: always an approval link | Always an approval link you open in VibeAds |
+| **Raising a daily budget** | ChatGPT, Claude and Meta AI: up to 20% in the chat; more gets an approval link. Claude Code: always an approval link | Always an approval link |
+| **Stopping it** | [Settings, Connected apps](https://getvibeads.com/app/settings/connected-apps): Disconnect | [Settings, MCP Server Keys](https://getvibeads.com/app/settings/mcp): Revoke |
+| **Rate limit** | 60 calls an hour, shared by the apps you signed in to | 60 calls an hour per key |
 
-### Step 1 — Get your API key
+An approval link only works in your own signed-in VibeAds session, so neither a key nor a connected app can approve it.
+
+### Option A: sign in (no key, nothing to install)
+
+#### ChatGPT, Claude and Meta AI
+
+Add the server address as a custom connector (Claude, Meta AI) or a custom MCP server (ChatGPT), and sign in to VibeAds when the assistant asks:
+
+```
+https://getvibeads.com/api/mcp
+```
+
+Step-by-step instructions for each one: [Connect ChatGPT, Claude or Meta AI](https://getvibeads.com/docs/integrations/ai-assistants). VibeAds emails you when an app is connected to your account.
+
+#### Claude Code
+
+Add the server with a fixed callback port, then open `/mcp` in Claude Code, choose VibeAds and sign in in your browser:
+
+```bash
+claude mcp add --transport http --callback-port 31790 vibeads https://getvibeads.com/api/mcp
+```
+
+Any free port works; 31790 is an example. Keep it fixed: VibeAds checks the return address exactly, so a later sign-in on a different port is refused (run `claude mcp remove vibeads` and add it again). VibeAds' sign-in page calls Claude Code "An app on this computer": allow it only if you just started connecting from Claude Code.
+
+Signed-in apps are listed in [Settings, Connected apps](https://getvibeads.com/app/settings/connected-apps), where you can disconnect them and set the daily budget assistants may publish up to.
+
+### Option B: API key
+
+#### Step 1: get your API key
 
 Sign in to your [VibeAds account](https://getvibeads.com) and generate an API key:
 
 **[→ Generate API key](https://getvibeads.com/app/settings/mcp)**
 
-Keys start with `vba_mcp_` and are scoped to your account only.
+Keys start with `vba_mcp_`, are shown once, and are scoped to your account only. Make one per client or machine, so you can revoke one without touching the others.
 
-### Step 2 — Configure your MCP client
+#### Step 2: configure your MCP client
 
-#### Claude Desktop
+This package runs on your computer and forwards every call to VibeAds with your key. It always uses an API key; to sign in instead, use Option A.
+
+##### Claude Desktop
 
 Open your config file:
 
@@ -76,9 +119,9 @@ Add this to the `mcpServers` block:
 }
 ```
 
-Restart Claude Desktop. You should see the VibeAds tools appear in the 🔨 tool menu.
+Restart Claude Desktop. You should see the VibeAds tools appear in the 🔨 tool menu. (Claude Desktop can also sign in instead, through a custom connector: see Option A.)
 
-#### Cursor
+##### Cursor
 
 1. Open **Settings → MCP**
 2. Click **Add Server**
@@ -87,24 +130,42 @@ Restart Claude Desktop. You should see the VibeAds tools appear in the 🔨 tool
    - **Command:** `npx -y @vibeads/mcp`
    - **Environment variables:** `VIBEADS_API_KEY=vba_mcp_YOUR_KEY_HERE`
 
-#### Cline / Claude Code / other MCP clients
+##### Claude Code
+
+```bash
+claude mcp add vibeads -e VIBEADS_API_KEY=vba_mcp_YOUR_KEY_HERE -- npx -y @vibeads/mcp
+```
+
+##### Cline and other MCP clients
 
 Use the same config as Claude Desktop above. Most MCP clients follow the same schema.
 
-### Environment variables
+`npx -y @vibeads/mcp --init` prints ready-to-paste configs for each client.
 
-Setup is one env var — every tool (read and write) runs through the secure server-side VibeAds gateway with your API key.
+#### Or: the hosted server with your key
+
+Nothing to install: give the client the hosted address and send the key in an `x-vibeads-api-key` header. In Claude Code:
+
+```bash
+claude mcp add --transport http vibeads https://getvibeads.com/api/mcp --header "x-vibeads-api-key: vba_mcp_YOUR_KEY_HERE"
+```
+
+The key also works as `Authorization: Bearer vba_mcp_...`. A client that can't send headers can put it in the address (`https://getvibeads.com/api/mcp?key=vba_mcp_...`); that address then works like a password, so prefer a header or signing in. Guides for [Cursor](https://getvibeads.com/blog/how-to-connect-cursor-to-google-ads), [OpenAI Codex](https://getvibeads.com/blog/how-to-connect-codex-to-google-ads), [Gemini CLI](https://getvibeads.com/blog/how-to-connect-gemini-cli-to-google-ads) and [VS Code with GitHub Copilot](https://getvibeads.com/blog/how-to-connect-vs-code-copilot-to-google-ads).
+
+### Environment variables (this package)
+
+Setup is one env var: every tool (read and write) runs through the server-side VibeAds gateway with your API key.
 
 | Variable | Required? | Purpose |
 |---|---|---|
-| `VIBEADS_API_KEY` | ✅ Required | Your `vba_mcp_...` key. This is the only credential any tool needs. |
+| `VIBEADS_API_KEY` | ✅ Required | Your `vba_mcp_...` key. It is the only credential the package needs. |
 | `VIBEADS_SUPABASE_URL` | Optional | Override the VibeAds backend URL. Defaults to the production endpoint. |
 
 ---
 
 ## Usage
 
-Once configured, you can ask Claude questions like:
+Once connected, you can ask your assistant questions like:
 
 ### 📋 Campaign discovery
 
@@ -189,29 +250,29 @@ Works right after you connect Google Ads, before anything is imported:
 | `list_google_ads_accounts` | Every connected Google Ads account, switched on or not, with the manager account (MCC) each client account sits under |
 | `list_google_recommendations` | Google's own recommendations for an account (its Recommendations page), with Google's estimate and whether each can be applied from the chat |
 
-The read tools are **read-only**: they cannot create, modify, pause, or delete anything in your Google Ads account. They run server-side through the VibeAds gateway and need only `VIBEADS_API_KEY`. Read tools work on any plan, free tier included, except `research_keywords`, which needs Pro or Max.
+The read tools are **read-only**: they cannot create, modify, pause, or delete anything in your Google Ads account. They run server-side through the VibeAds gateway, the same whether you signed in or use a key. Read tools work on any plan, free tier included, except `research_keywords`, which needs Pro or Max.
 
 ### Write tools (Pro/Max)
 
-Write tools talk to the secure server-side VibeAds gateway and need **only `VIBEADS_API_KEY`** — no Supabase keys. Every call is rate-limited per key, approved optimizations are measured afterwards (smaller changes roll back automatically if metrics worsen), and **publishing always requires a human approving in the browser**. The API key alone can never spend money.
+Write tools run on the server-side VibeAds gateway, with a sign-in or an API key and nothing else (no Supabase or Google keys). Every call is rate-limited, approved optimizations are measured afterwards (smaller changes roll back automatically if metrics worsen), and **nothing that spends money happens without you confirming it**: an API key, or Claude Code signed in, gets an approval link you open in VibeAds; ChatGPT, Claude and Meta AI publish only within the daily limit you allow assistants, after you confirm the budget in the chat.
 
 | Tool | Purpose |
 |---|---|
 | `generate_strategy` | Draft a full campaign strategy (keywords, ad copy, 3+ ad groups) server-side, with a Brand ad group for searches of your business's name, and on Max an ad group for each competitor you name. Costs 13 credits. Draft only: nothing is published, no money is spent |
 | `get_strategy_status` | Poll a strategy job: status, phase, and drafted ad groups once complete |
-| `apply_strategy` | Turn a completed preview into a real draft campaign (ad groups, keywords, targeting, ad copy, extensions). Costs 6 credits + 3 per ad group for image generation. Draft only — not live, no ad money spent |
+| `apply_strategy` | Turn a completed preview into a real draft campaign (ad groups, keywords, targeting, ad copy, extensions). Costs 6 credits + 3 per ad group for image generation. Draft only: not live, no ad money spent |
 | `list_recommendations` | Pending optimization recommendations, each with the tool and exact arguments that carry it out (its session and recommendation IDs included), or a link to approve it in VibeAds when no tool makes that change |
 | `preview_ad_group` | Show a new ad group (keywords, three ads, landing page plan) before it is added. Creates a preview only |
 | `add_ad_group` | Add a previewed ad group. On a published campaign it starts serving at once, within the campaign's budget |
-| `request_publish` | Start the publish flow for a campaign that has ad groups — returns a human-approval URL because publishing spends real money. With more than one Google Ads account it asks which one, and publishes to that one only |
+| `request_publish` | Publish a campaign that has ad groups. Publishing spends real money, so with an API key or Claude Code it returns a human-approval URL; ChatGPT, Claude and Meta AI publish a Search campaign within the daily limit you allow assistants once you confirm its budget in the chat, and get an approval URL otherwise. With more than one Google Ads account it asks which one, and publishes to that one only |
 | `import_campaigns` | Bring up to 3 campaigns from your Google Ads account into VibeAds, so its optimizer and reports cover them. Nothing changes in Google Ads. 1 credit each |
 | `pause_campaign` | Pause a live campaign in Google Ads |
-| `resume_campaign` | Start a paused campaign again. Starting spends money, so with an API key it returns a human-approval URL, as publishing does |
+| `resume_campaign` | Start a paused campaign again, under the same rules as publishing: with an API key or Claude Code it returns a human-approval URL |
 | `add_negative_keywords` | Add up to 20 negative keywords to a campaign or one ad group, at once. One that would block the campaign's own keywords is left out |
 | `add_keywords` | Add up to 20 keywords to one ad group, at once, at the ad group's default max CPC |
 | `set_keyword_status` | Pause keywords, or turn paused ones back on |
 | `set_max_cpc` | Set an ad group's, a keyword's or a list of keywords' max CPC on a Manual CPC campaign. Up to double and $50 a click at once; more returns an approval URL |
-| `set_daily_budget` | Set a campaign's daily budget. A decrease runs at once; with an API key any increase returns an approval URL |
+| `set_daily_budget` | Set a campaign's daily budget. A decrease runs at once. An increase returns an approval URL with an API key or Claude Code; signed in to ChatGPT, Claude or Meta AI, up to 20% runs at once |
 | `dismiss_google_recommendation` | Remove one of Google's recommendations from its list. No campaign changes |
 | `check_approval` | Poll a publish or change approval: pending → approved → executing → executed (or rejected / expired / failed) |
 
@@ -222,36 +283,48 @@ Every keyword, bid, budget and restart change is listed on the campaign's Optimi
 1. `generate_strategy` drafts the strategy server-side and returns a `jobId`. Nothing exists in Google Ads yet.
 2. `get_strategy_status` polls that job until it reports `completed`.
 3. `apply_strategy` turns the finished preview into a real **draft** campaign and returns a `campaignId`. Still not live, still spending nothing.
-4. `request_publish` takes that `campaignId` and returns an approval link.
-5. You open the link in your browser, review the campaign + budget, and click Approve (or Reject).
+4. `request_publish` takes that `campaignId`. With an API key or Claude Code it returns an approval link.
+5. You open the link in your browser, signed in to VibeAds, review the campaign and its budget, and click Approve (or Reject).
 6. `check_approval` reports the approval and then the publish job; the campaign is live once that job completes.
 
-Steps 1–3 create rows only in VibeAds and spend VibeAds credits (13 for step 1; 6 + 3 per ad group for step 3). Step 5 is the only point where **ad** money is committed, and it can only happen in a browser — the API key alone can never publish.
+Steps 1–3 create rows only in VibeAds and spend VibeAds credits (13 for step 1; 6 + 3 per ad group for step 3). With an API key, step 5 is the only point where **ad** money is committed, and it can only happen in your browser: the key alone can never publish, so a leaked key still cannot spend.
 
-Assistants you connect by signing in to VibeAds instead of with a key (such as ChatGPT or claude.ai, through the hosted server at `https://getvibeads.com/api/mcp`) can publish a Search campaign without the link when you allow it up to a daily budget, in VibeAds Settings under Connected apps. They confirm each campaign's daily budget with you first. API keys never can, so a leaked key still cannot spend.
+ChatGPT, Claude and Meta AI, connected by signing in, skip the link for a Search campaign whose daily budget is within the limit you allow assistants ($100 a day unless you change it or turn it off, in VibeAds Settings under Connected apps): in step 4 the assistant tells you the daily budget, and publishes only after you confirm it in the chat. VibeAds emails you when the campaign is live. A bigger campaign gets the approval link.
 
 ---
 
 ## Security
 
 - **Read tools are read-only.** They cannot mutate your campaigns, your Google Ads account, or your VibeAds settings.
-- **Write tools are guarded.** Every write action runs server-side through the VibeAds gateway, rate-limited per key. Approved optimizations are measured afterwards, smaller changes roll back automatically if metrics worsen, and publishing always requires a human approving in the browser. The API key can never approve ad spend by itself.
-- **Keys are hashed** with SHA-256 before storage. The full key is only shown once at creation.
-- **Revocable any time** from `https://getvibeads.com/app/settings/mcp`.
-- **Usage is logged** per-key: last-used timestamp and request count.
-- **Row-level isolation** — each key is scoped to a single VibeAds user. Keys cannot see other users' data.
-- **Optional expiry** — set expiration dates on keys for service accounts / temporary access.
+- **Write tools are guarded.** Every write action runs server-side through the VibeAds gateway, rate-limited to 60 calls an hour. Approved optimizations are measured afterwards, and smaller changes roll back automatically if metrics worsen. Every keyword, bid, budget and restart change an assistant makes is listed on the campaign's Optimize tab in VibeAds, where you can undo it.
+- **Spending needs you.** An approval link only works in your own signed-in VibeAds session, so neither a key nor a connected app can approve one. An API key, or Claude Code signed in, can never publish, restart a campaign or raise a budget by itself.
+- **Your Google login stays with VibeAds.** Google Ads connects to VibeAds once, through Google's own sign-in. A key or a signed-in app only ever reaches VibeAds; your Google tokens never reach the assistant or your computer.
 
-For maximum security, rotate your API key whenever a device changes hands or an engagement ends.
+**Signing in (OAuth)**
+
+- OAuth 2.1 authorization code with PKCE. VibeAds' sign-in page shows which app is asking and what it may do, and you press **Allow access**.
+- Outside these tools, VibeAds refuses a signed-in app anything that changes your account, and never lets it see your Google Ads login.
+- VibeAds emails you when an app is connected to your account.
+- Disconnect any app in [Settings, Connected apps](https://getvibeads.com/app/settings/connected-apps); it is signed out at once.
+
+**API keys**
+
+- Keys are hashed with SHA-256 before storage. The full key is only shown once at creation.
+- Revocable any time from [Settings, MCP Server Keys](https://getvibeads.com/app/settings/mcp).
+- Usage is logged per key: last-used date and request count.
+- Each key is scoped to a single VibeAds user and cannot see other users' data.
+
+For maximum security, revoke and replace an API key whenever a device changes hands or an engagement ends.
 
 ---
 
 ## Requirements
 
-- **Node.js ≥ 20** (for `npx` runtime)
-- **Active VibeAds account**: the free plan is enough to generate a key
+- **Active VibeAds account**: sign-in and keys work on every plan, the free plan included
 - **Pro or Max plan**: needed for the write tools (read tools work on any plan)
-- **At least one published campaign**: diagnostics need synced data from Google Ads
+- **Google Ads connected to VibeAds**: for live numbers, importing and publishing. Connect it in VibeAds Settings, or from the link the assistant gives you when it needs it
+- **At least one published or imported campaign**: diagnostics need synced data from Google Ads
+- **Node.js ≥ 20**: only for this npm package (`npx` runs it); signing in or using the hosted server needs nothing installed
 
 ---
 
@@ -260,29 +333,41 @@ For maximum security, rotate your API key whenever a device changes hands or an 
 | | VibeAds MCP | GoMarble MCP | Google Ads MCP (official) |
 |---|---|---|---|
 | Setup time | 2 min | 15 min | 30 min |
-| OAuth required | ❌ (API key only) | ✅ | ✅ |
+| How you connect | Sign in to VibeAds (OAuth) or an API key; Google Ads connects once inside VibeAds | Google OAuth | Google OAuth |
 | GAQL knowledge required | ❌ | ✅ | ✅ |
 | Local service tuning | ✅ | ❌ | ❌ |
 | Account health score | ✅ 6 dimensions | ❌ | ❌ |
 | Pre-built diagnostics | ✅ 35+ rules | ❌ | ❌ |
 | Multi-account | ✅ | ✅ | ✅ |
-| Guarded write actions | ✅ human-approved publish | ❌ | ❌ |
+| Guarded write actions | ✅ you confirm anything that spends | ❌ | ❌ |
 
 **When to use VibeAds MCP:** You run a local service business (or manage ads for one) and want pre-tuned insights without learning GAQL.
 
 **When to use GoMarble / Google Ads MCP:** You need to run custom GAQL queries or work with non-service-business campaigns (e-commerce, B2B SaaS, etc.).
 
-The three can coexist — install whichever ones fit your workflow.
+The three can coexist: install whichever ones fit your workflow.
 
 ---
 
 ## Troubleshooting
 
-### "Authentication failed"
+### "API key is invalid" or "Authentication failed"
 
 - Make sure your key starts with `vba_mcp_`
 - Generate a new key at https://getvibeads.com/app/settings/mcp
-- Check that the key hasn't been revoked or expired
+- Check that the key hasn't been revoked
+
+### "Missing VibeAds API key" (hosted server with a key)
+
+The header name must be exactly `x-vibeads-api-key`, and the key must start with `vba_mcp_`. Or remove the header and sign in instead.
+
+### The assistant asks you to sign in again, or says it isn't connected
+
+The app was disconnected in Settings, Connected apps, or its sign-in ended. Connect it again from the assistant (ChatGPT: Settings, Plugins, VibeAds; Claude: Customize, Connectors; Claude Code: `/mcp`) and sign in.
+
+### Claude Code: the sign-in is refused
+
+Claude Code was added without a fixed callback port, or with a different one. Run `claude mcp remove vibeads`, add it again with `--callback-port` (see Option A), and sign in from `/mcp`.
 
 ### "No optimizer diagnoses yet"
 
@@ -292,7 +377,7 @@ Diagnostics are generated every 12 hours by the VibeAds agent, once Google Ads p
 
 Search term sync runs every 6 hours. For new campaigns, allow 24-48 hours for meaningful data to accumulate.
 
-### MCP client can't find the server
+### MCP client can't find the server (npm package)
 
 Make sure you have Node.js 20+ installed: `node --version`. Claude Desktop and Cursor both shell out to `npx`, so Node must be in your PATH.
 

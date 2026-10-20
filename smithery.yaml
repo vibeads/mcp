@@ -1,7 +1,9 @@
-# Smithery configuration — https://smithery.ai/docs/build/project-config/smithery.yaml
+# Smithery configuration: https://smithery.ai/docs/build/project-config/smithery.yaml
 # Local (stdio) server run straight from npm via npx. The only config a user
 # supplies is their VibeAds MCP API key (generate at
-# https://getvibeads.com/app/settings/mcp).
+# https://getvibeads.com/app/settings/mcp). Clients that can sign in with
+# OAuth (ChatGPT, Claude, Claude Code) can use the hosted server instead,
+# https://getvibeads.com/api/mcp, with no key.
 startCommand:
   type: stdio
   configSchema:

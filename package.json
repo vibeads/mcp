@@ -1,8 +1,8 @@
 {
   "name": "@vibeads/mcp",
-  "version": "0.2.27",
+  "version": "0.2.28",
   "mcpName": "io.github.vibeads/mcp",
-  "description": "Official VibeAds MCP server: talk to your Google Ads account from Claude Desktop, Cursor, or any MCP-compatible client. Built for local service businesses (plumbers, HVAC, electricians, roofers, and 31 more categories).",
+  "description": "Official VibeAds MCP server: talk to your Google Ads account from Claude, Cursor or any MCP-compatible client with an API key (ChatGPT, Claude and Claude Code can also sign in to the hosted server). Built for local service businesses (plumbers, HVAC, electricians, roofers, and 31 more categories).",
   "keywords": [
     "mcp",
     "model-context-protocol",
