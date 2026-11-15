@@ -14,7 +14,7 @@ Unlike generic Google Ads MCP servers, this one is pre-tuned for **local service
 
 There are two ways to connect, and both reach the same 29 tools:
 
-- **Sign in (OAuth).** Add the hosted server, `https://getvibeads.com/api/mcp`, in ChatGPT, Claude, Meta AI or Claude Code and sign in to VibeAds when it asks. No key and nothing to install.
+- **Sign in (OAuth).** In ChatGPT, install VibeAds from ChatGPT's plugin directory (US listing). In Claude, Muse or Claude Code, or in ChatGPT outside the US, add the hosted server, `https://getvibeads.com/api/mcp`. Then sign in to VibeAds when it asks. No key and nothing to install.
 - **API key.** For Cursor, Cline, Windsurf and any client that can't sign in: create a `vba_mcp_` key and use this npm package, or send the key to the hosted server in a header.
 
 ---
@@ -46,10 +46,10 @@ Consulting, SaaS and B2B services use generic defaults, and so does any other ca
 
 | | Sign in (OAuth) | API key |
 |---|---|---|
-| **For** | ChatGPT, Claude (claude.ai and Claude Desktop), Meta AI, Claude Code | Cursor, Cline, Windsurf and any other MCP client (Claude Code too, if you prefer a key) |
+| **For** | ChatGPT, Claude (claude.ai and Claude Desktop), Muse, Claude Code | Cursor, Cline, Windsurf and any other MCP client (Claude Code too, if you prefer a key) |
 | **How** | Add `https://getvibeads.com/api/mcp`; the app opens VibeAds, where you sign in and press **Allow access** | Create a `vba_mcp_` key, then run this package or send the key to the hosted server in a header |
-| **Publishing a campaign or starting a paused one** | ChatGPT, Claude and Meta AI: a Search campaign within the daily limit you allow assistants, after you confirm its budget in the chat; anything else gets an approval link. Claude Code: always an approval link | Always an approval link you open in VibeAds |
-| **Raising a daily budget** | ChatGPT, Claude and Meta AI: up to 20% in the chat; more gets an approval link. Claude Code: always an approval link | Always an approval link |
+| **Publishing a campaign or starting a paused one** | ChatGPT, Claude and Muse: a Search campaign within the daily limit you allow assistants, after you confirm its budget in the chat; anything else gets an approval link. Claude Code: always an approval link | Always an approval link you open in VibeAds |
+| **Raising a daily budget** | ChatGPT, Claude and Muse: up to 20% in the chat; more gets an approval link. Claude Code: always an approval link | Always an approval link |
 | **Stopping it** | [Settings, Connected apps](https://getvibeads.com/app/settings/connected-apps): Disconnect | [Settings, MCP Server Keys](https://getvibeads.com/app/settings/mcp): Revoke |
 | **Rate limit** | 60 calls an hour, shared by the apps you signed in to | 60 calls an hour per key |
 
@@ -57,15 +57,15 @@ An approval link only works in your own signed-in VibeAds session, so neither a 
 
 ### Option A: sign in (no key, nothing to install)
 
-#### ChatGPT, Claude and Meta AI
+#### ChatGPT, Claude and Muse
 
-Add the server address as a custom connector (Claude, Meta AI) or a custom MCP server (ChatGPT), and sign in to VibeAds when the assistant asks:
+In ChatGPT in the US, install VibeAds from the [plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6abe67afbe848191b0a82ea59762fca7): open Plugins, search for VibeAds and press Install plugin. Elsewhere, add the server address as a custom connector (Claude, Muse) or a custom MCP server (ChatGPT outside the US). Sign in to VibeAds when the assistant asks:
 
 ```
 https://getvibeads.com/api/mcp
 ```
 
-Step-by-step instructions for each one: [Connect ChatGPT, Claude or Meta AI](https://getvibeads.com/docs/integrations/ai-assistants). VibeAds emails you when an app is connected to your account.
+Step-by-step instructions for each one: [Connect ChatGPT, Claude or Muse](https://getvibeads.com/docs/integrations/ai-assistants). VibeAds emails you when an app is connected to your account.
 
 #### Claude Code
 
@@ -254,17 +254,17 @@ The read tools are **read-only**: they cannot create, modify, pause, or delete a
 
 ### Write tools (Pro/Max)
 
-Write tools run on the server-side VibeAds gateway, with a sign-in or an API key and nothing else (no Supabase or Google keys). Every call is rate-limited, approved optimizations are measured afterwards (smaller changes roll back automatically if metrics worsen), and **nothing that spends money happens without you confirming it**: an API key, or Claude Code signed in, gets an approval link you open in VibeAds; ChatGPT, Claude and Meta AI publish only within the daily limit you allow assistants, after you confirm the budget in the chat.
+Write tools run on the server-side VibeAds gateway, with a sign-in or an API key and nothing else (no Supabase or Google keys). Every call is rate-limited, approved optimizations are measured afterwards (smaller changes roll back automatically if metrics worsen), and **nothing that spends money happens without you confirming it**: an API key, or Claude Code signed in, gets an approval link you open in VibeAds; ChatGPT, Claude and Muse publish only within the daily limit you allow assistants, after you confirm the budget in the chat.
 
 | Tool | Purpose |
 |---|---|
-| `generate_strategy` | Draft a full campaign strategy (keywords, ad copy, 3+ ad groups) server-side, with a Brand ad group for searches of your business's name, and on Max an ad group for each competitor you name. Costs 13 credits. Draft only: nothing is published, no money is spent |
+| `generate_strategy` | Draft a full campaign strategy (keywords, ad copy, 3+ ad groups) server-side, and on Max an ad group for each competitor you name. Costs 13 credits. Draft only: nothing is published, no money is spent |
 | `get_strategy_status` | Poll a strategy job: status, phase, and drafted ad groups once complete |
 | `apply_strategy` | Turn a completed preview into a real draft campaign (ad groups, keywords, targeting, ad copy, extensions). Costs 6 credits + 3 per ad group for image generation. Draft only: not live, no ad money spent |
 | `list_recommendations` | Pending optimization recommendations, each with the tool and exact arguments that carry it out (its session and recommendation IDs included), or a link to approve it in VibeAds when no tool makes that change |
 | `preview_ad_group` | Show a new ad group (keywords, three ads, landing page plan) before it is added. Creates a preview only |
 | `add_ad_group` | Add a previewed ad group. On a published campaign it starts serving at once, within the campaign's budget |
-| `request_publish` | Publish a campaign that has ad groups. Publishing spends real money, so with an API key or Claude Code it returns a human-approval URL; ChatGPT, Claude and Meta AI publish a Search campaign within the daily limit you allow assistants once you confirm its budget in the chat, and get an approval URL otherwise. With more than one Google Ads account it asks which one, and publishes to that one only |
+| `request_publish` | Publish a campaign that has ad groups. Publishing spends real money, so with an API key or Claude Code it returns a human-approval URL; ChatGPT, Claude and Muse publish a Search campaign within the daily limit you allow assistants once you confirm its budget in the chat, and get an approval URL otherwise. With more than one Google Ads account it asks which one, and publishes to that one only |
 | `import_campaigns` | Bring up to 3 campaigns from your Google Ads account into VibeAds, so its optimizer and reports cover them. Nothing changes in Google Ads. 1 credit each |
 | `pause_campaign` | Pause a live campaign in Google Ads |
 | `resume_campaign` | Start a paused campaign again, under the same rules as publishing: with an API key or Claude Code it returns a human-approval URL |
@@ -272,7 +272,7 @@ Write tools run on the server-side VibeAds gateway, with a sign-in or an API key
 | `add_keywords` | Add up to 20 keywords to one ad group, at once, at the ad group's default max CPC |
 | `set_keyword_status` | Pause keywords, or turn paused ones back on |
 | `set_max_cpc` | Set an ad group's, a keyword's or a list of keywords' max CPC on a Manual CPC campaign. Up to double and $50 a click at once; more returns an approval URL |
-| `set_daily_budget` | Set a campaign's daily budget. A decrease runs at once. An increase returns an approval URL with an API key or Claude Code; signed in to ChatGPT, Claude or Meta AI, up to 20% runs at once |
+| `set_daily_budget` | Set a campaign's daily budget. A decrease runs at once. An increase returns an approval URL with an API key or Claude Code; signed in to ChatGPT, Claude or Muse, up to 20% runs at once |
 | `dismiss_google_recommendation` | Remove one of Google's recommendations from its list. No campaign changes |
 | `check_approval` | Poll a publish or change approval: pending → approved → executing → executed (or rejected / expired / failed) |
 
@@ -289,7 +289,7 @@ Every keyword, bid, budget and restart change is listed on the campaign's Optimi
 
 Steps 1–3 create rows only in VibeAds and spend VibeAds credits (13 for step 1; 6 + 3 per ad group for step 3). With an API key, step 5 is the only point where **ad** money is committed, and it can only happen in your browser: the key alone can never publish, so a leaked key still cannot spend.
 
-ChatGPT, Claude and Meta AI, connected by signing in, skip the link for a Search campaign whose daily budget is within the limit you allow assistants ($100 a day unless you change it or turn it off, in VibeAds Settings under Connected apps): in step 4 the assistant tells you the daily budget, and publishes only after you confirm it in the chat. VibeAds emails you when the campaign is live. A bigger campaign gets the approval link.
+ChatGPT, Claude and Muse, connected by signing in, skip the link for a Search campaign whose daily budget is within the limit you allow assistants ($100 a day unless you change it or turn it off, in VibeAds Settings under Connected apps): in step 4 the assistant tells you the daily budget, and publishes only after you confirm it in the chat. VibeAds emails you when the campaign is live. A bigger campaign gets the approval link.
 
 ---
 

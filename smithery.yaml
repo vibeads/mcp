@@ -18,7 +18,7 @@ startCommand:
         description: >-
           Your VibeAds MCP API key (prefix vba_mcp_). Generate one at
           https://getvibeads.com/app/settings/mcp. Read tools work on any plan;
-          write tools require a Pro or Max subscription.
+          write tools require a Pro subscription.
   commandFunction:
     # Returns the CLI command Smithery uses to launch the server over stdio.
     |-

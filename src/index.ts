@@ -29,7 +29,7 @@
  *   - get_diagnostics          — latest agent-optimize diagnostics
  *   - list_keywords            — a campaign's keywords, live from Google Ads
  *
- * Write/workflow tools (Pro/Max):
+ * Write/workflow tools (Pro):
  *   - generate_strategy        — draft a campaign strategy (nothing published)
  *   - get_strategy_status      — poll a strategy generation job
  *   - apply_strategy           — turn a finished preview into a draft campaign
@@ -66,7 +66,7 @@ import {
 import { requireApiKey } from "./gateway.js";
 import { SERVER_INSTRUCTIONS, TOOLS, listedTools } from "./catalog.js";
 
-const SERVER_VERSION = "0.2.28";
+const SERVER_VERSION = "0.2.29";
 const SERVER_NAME = "vibeads-mcp";
 
 // ---------------------------------------------------------------------------

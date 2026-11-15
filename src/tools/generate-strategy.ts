@@ -97,13 +97,13 @@ export const generateStrategySchema = z.object({
         website: z
           .string()
           .optional()
-          .describe('Its website, e.g. "rotorooter.com". VibeAds reads it to write the competitor ads.'),
+          .describe('Its website, e.g. "rotorooter.com".'),
       }),
     )
     .max(5)
     .optional()
     .describe(
-      "Up to 5 competing businesses to add competitor ad groups for: ads shown on searches for those businesses. Included in the Max plan only; on other plans the draft leaves them out and the reply says so.",
+      "Up to 5 competing businesses the user wants ads against. Competitor ads are a campaign of their own in VibeAds, added under Competitors once a campaign is running, so a draft has no competitor ad groups and the reply says so.",
     ),
   ...businessContactFields,
   // generate_strategy also targets locations, so its businessName says what a
@@ -118,7 +118,7 @@ export type GenerateStrategyInput = z.infer<typeof generateStrategySchema>;
 interface GenerateStrategyResult {
   jobId: string;
   status: string;
-  /** Present when competitors were given but the plan does not include them. */
+  /** A note about the competitors, when the gateway sends one. */
   competitors?: string;
 }
 

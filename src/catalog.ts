@@ -101,6 +101,9 @@ import {
   listGoogleRecommendations,
   listGoogleRecommendationsSchema,
 } from "./tools/list-google-recommendations.js";
+import { askVibeads, askVibeadsSchema } from "./tools/ask-vibeads.js";
+import { listMySupportTickets, listMySupportTicketsSchema } from "./tools/list-my-support-tickets.js";
+import { getAdBudget, getAdBudgetSchema } from "./tools/get-ad-budget.js";
 import {
   dismissGoogleRecommendation,
   dismissGoogleRecommendationSchema,
@@ -126,7 +129,7 @@ export const SERVER_INSTRUCTIONS =
   "audit_google_ads_account audits a connected Google Ads account live from Google Ads, campaigns not in VibeAds " +
   "included: a health score, the issues with what fixes each, and the search terms spending without conversions. " +
   "Reading works on every plan; keyword research, drafting, importing, recommendations, editing campaigns, " +
-  "pausing and publishing are part of the Pro and Max plans, as each of those tools says, and list_campaigns " +
+  "pausing and publishing are part of the Pro plan, as each of those tools says, and list_campaigns " +
   "names the plan the user's account is on. VibeAds manages the " +
   "campaigns it published or imported; find_campaigns_to_import and import_campaigns bring in campaigns already " +
   "running in the user's Google Ads account. A new campaign is drafted with generate_strategy, followed with " +
@@ -144,7 +147,12 @@ export const SERVER_INSTRUCTIONS =
   "with the tool and the exact arguments that carry it out (one of those edit tools, or preview_ad_group and " +
   "add_ad_group for a new ad group); a recommendation no tool can make is approved on the campaign's Optimize tab " +
   "in VibeAds. list_google_recommendations lists Google's own recommendations for an account the same way, and " +
-  "dismiss_google_recommendation removes one from Google's list. Each connection can make 60 tool calls per hour.";
+  "dismiss_google_recommendation removes one from Google's list. ask_vibeads answers questions about VibeAds " +
+  "itself from its public pages, with links: plans and prices, connecting Google Ads, using VibeAds from other " +
+  "assistants and MCP clients, features, and how to reach support; list_my_support_tickets lists the user's " +
+  "support tickets and their status. Where VibeAds runs a Google Ads account for the user, campaigns publish to " +
+  "that account without a connection, and get_ad_budget reads where it stands. Each connection can make 60 tool " +
+  "calls per hour.";
 
 /**
  * MCP tool annotations (2025-03-26 and later): hints an agent uses to decide
@@ -181,6 +189,10 @@ export const SERVER_INSTRUCTIONS =
  * list_google_ads_accounts reads VibeAds' own records, and
  * list_google_recommendations reads the user's own Google Ads account, so
  * both are read-only and closed-world like find_campaigns_to_import.
+ * ask_vibeads reads VibeAds' public docs (a fixed index built from the
+ * site) and list_my_support_tickets reads the user's own tickets; both are
+ * read-only and closed-world. get_ad_budget reads VibeAds' own records of the
+ * user's ad budget: read-only and closed-world, and it moves no money.
  * dismiss_google_recommendation is destructive and open-world too: it writes
  * to Google Ads, and a dismissed recommendation cannot be brought back.
  * request_publish is destructive and open-world: since Oct 3 2026 it
@@ -239,7 +251,7 @@ export const TOOLS: readonly ToolDef[] = [
     title: "List campaigns",
     hints: READ_ONLY,
     description:
-      "Lists the user's campaigns in VibeAds, newest first (default 25, max 100): the Google Ads campaigns VibeAds published or imported, and drafts. This is the list for a request to see the user's campaigns in VibeAds, \"my Google Ads campaigns in VibeAds\" included, and it works with or without a Google Ads connection. Each campaign has its name, full campaign ID, status, whether it is published to Google Ads, category and business city, daily budget, and created date, and the list names the plan the user's VibeAds account is on (Free, Pro or Max). It has no performance metrics (get_campaign_details has the last 7 days, get_performance_report any period). Every tool that takes a campaign ID accepts the ID it returns. It reads VibeAds, not Google Ads: campaigns that exist only in the user's Google Ads account, not published from or imported into VibeAds, are not in this list. find_campaigns_to_import reads those, and answers what campaigns a Google Ads account already has.",
+      "Lists the user's campaigns in VibeAds, newest first (default 25, max 100): the Google Ads campaigns VibeAds published or imported, and drafts. This is the list for a request to see the user's campaigns in VibeAds, \"my Google Ads campaigns in VibeAds\" included, and it works with or without a Google Ads connection. Each campaign has its name, full campaign ID, status, whether it is published to Google Ads, category and business city, daily budget, and created date, and the list names the plan the user's VibeAds account is on (whether it is on the Pro plan). It has no performance metrics (get_campaign_details has the last 7 days, get_performance_report any period). Every tool that takes a campaign ID accepts the ID it returns. It reads VibeAds, not Google Ads: campaigns that exist only in the user's Google Ads account, not published from or imported into VibeAds, are not in this list. find_campaigns_to_import reads those, and answers what campaigns a Google Ads account already has.",
     schema: listCampaignsSchema,
     handler: listCampaigns,
   },
@@ -332,6 +344,33 @@ export const TOOLS: readonly ToolDef[] = [
     handler: getDiagnostics,
   },
   {
+    name: "ask_vibeads",
+    title: "Ask about VibeAds",
+    hints: READ_ONLY,
+    description:
+      "Answers a question about VibeAds itself from its public pages: plans, prices and the 14-day Pro trial, connecting Google Ads and manager (MCC) accounts, using VibeAds from ChatGPT, Claude, Claude Code, Cursor, Codex, Gemini CLI, VS Code and other MCP clients, product features and the changelog, and how to reach support or open a ticket. Replies quote the public page with its link; when the pages have no clear answer the reply says so. It reads no account, campaign or ticket data.",
+    schema: askVibeadsSchema,
+    handler: askVibeads,
+  },
+  {
+    name: "list_my_support_tickets",
+    title: "List my support tickets",
+    hints: READ_ONLY,
+    description:
+      "Lists the user's own VibeAds support tickets, newest first (up to 10): ticket number, category, status (open, in progress, resolved or closed) and the date sent. Message text is left out. A new ticket is sent from VibeAds itself, in the account menu under Contact support or at https://getvibeads.com/contact.",
+    schema: listMySupportTicketsSchema,
+    handler: listMySupportTickets,
+  },
+  {
+    name: "get_ad_budget",
+    title: "Get the ad budget",
+    hints: READ_ONLY,
+    description:
+      "Reads where the user's ad budget stands, for an account with no Google Ads account of its own: whether VibeAds can run a Google Ads account for them, with the link to the page in VibeAds where they can continue, and, once it runs, the balance, monthly budget, daily limit across campaigns and next payment. Changes nothing and moves no money: how it works, what it costs, the agreement, payments and budget changes are on that page. Example: \"How much is left in my ad budget?\"",
+    schema: getAdBudgetSchema,
+    handler: getAdBudget,
+  },
+  {
     name: "list_keywords",
     title: "List a campaign's keywords",
     // Reads the user's own Google Ads account through fixed queries; changes nothing.
@@ -342,7 +381,7 @@ export const TOOLS: readonly ToolDef[] = [
     handler: listKeywords,
   },
   // -------------------------------------------------------------------------
-  // Read tool (read-only, Pro/Max)
+  // Read tool (read-only, Pro)
   // -------------------------------------------------------------------------
   {
     name: "research_keywords",
@@ -352,20 +391,21 @@ export const TOOLS: readonly ToolDef[] = [
     // may run, so it is open-world like generate_strategy.
     hints: { ...READ_ONLY, openWorldHint: true },
     description:
-      "Looks up keyword ideas in Google's Keyword Planner for seed keywords, a public web page, or both, in the places named: a city such as \"Austin, TX\", a ZIP code, a county, a state or a whole country, up to 10. Each idea has its average monthly searches over the last 12 months, its competition (LOW, MEDIUM or HIGH, and 0 to 100) and the top-of-page bid range in the Google Ads account's currency, highest search volume first. The figures are Google's, for English-language searches, read through the user's connected Google Ads account; nothing is added to any campaign. Given a web page, Google reads that page, whoever runs the site, to suggest ideas. Costs 2 VibeAds credits when Google is asked; the same research repeated within 90 days is answered from VibeAds' saved copy at no cost. A place Google's location list does not have is named in the answer, and nothing is charged. With more than one Google Ads account, the first answer is choose_google_ads_account, and customerId names the account to use. Without a Google Ads connection, the answer has a link for the user to connect it. Requires a Pro or Max plan.",
+      "Looks up keyword ideas in Google's Keyword Planner for seed keywords, a public web page, or both, in the places named: a city such as \"Austin, TX\", a ZIP code, a county, a state or a whole country, up to 10. Each idea has its average monthly searches over the last 12 months, its competition (LOW, MEDIUM or HIGH, and 0 to 100) and the top-of-page bid range in the Google Ads account's currency, highest search volume first. The figures are Google's, for English-language searches, read through the user's connected Google Ads account; nothing is added to any campaign. Given a web page, Google reads that page, whoever runs the site, to suggest ideas. Costs 2 VibeAds credits when Google is asked; the same research repeated within 90 days is answered from VibeAds' saved copy at no cost. A place Google's location list does not have is named in the answer, and nothing is charged. With more than one Google Ads account, the first answer is choose_google_ads_account, and customerId names the account to use. Without a Google Ads connection, the answer has a link for the user to connect it. Requires the Pro plan.",
     schema: researchKeywordsSchema,
     handler: researchKeywords,
   },
   // -------------------------------------------------------------------------
-  // Write/workflow tools (Pro/Max)
+  // Write/workflow tools (Pro)
   // -------------------------------------------------------------------------
   {
     name: "generate_strategy",
     title: "Draft a campaign strategy",
-    // A draft, but it reads the websites of the competitors the user names.
+    // A draft, but it may read the business's own public website for the
+    // services it offers (generate-campaign-strategy/offered-ad-groups.ts).
     hints: { ...CREATES_DRAFT, openWorldHint: true },
     description:
-      "Previews a draft campaign strategy server-side: keywords, ad copy, and 3 or more ad groups for a service category, budget, and locations. Pro and Max drafts include an ad group for searches of the business's own name, and on the Max plan, competitor ad groups for up to 5 competitors named in competitors; for a competitor given with its website, VibeAds reads that public website to write those ads. Costs 13 VibeAds credits. Returns a jobId: get_strategy_status reports progress with it, and apply_strategy turns the finished preview into a draft campaign. The preview creates no campaign, publishes nothing and spends no ad money. Requires a Pro or Max plan.",
+      "Previews a draft campaign strategy server-side for a service category, budget and locations: keywords, ad copy, and an ad group for each of the business's services, as many as the daily budget carries. For the business on this VibeAds account, the services its own website lists come first, and VibeAds may read that public website to find them. Competitor ads are a campaign of their own in VibeAds, added under Competitors once a campaign is running, so a draft has no competitor ad groups. Costs 13 VibeAds credits. Returns a jobId: get_strategy_status reports progress with it, and apply_strategy turns the finished preview into a draft campaign. The preview creates no campaign, publishes nothing and spends no ad money. Requires the Pro plan.",
     schema: generateStrategySchema,
     handler: generateStrategy,
   },
@@ -374,7 +414,7 @@ export const TOOLS: readonly ToolDef[] = [
     title: "Check strategy status",
     hints: READ_ONLY,
     description:
-      "Checks a strategy generation job started with generate_strategy. Returns status and phase while running, and the drafted ad groups (with keyword and headline counts) once complete. Generation usually finishes within a few minutes (the server allows up to 6), and every VibeAds tool call counts toward a limit of 60 calls per hour per connection, so checks are best spaced out. Once it is complete, apply_strategy with the same jobId creates the draft campaign; request_publish works on a draft campaign, not on a preview. Requires a Pro or Max plan.",
+      "Checks a strategy generation job started with generate_strategy. Returns status and phase while running, and the drafted ad groups (with keyword and headline counts) once complete. Generation usually finishes within a few minutes (the server allows up to 6), and every VibeAds tool call counts toward a limit of 60 calls per hour per connection, so checks are best spaced out. Once it is complete, apply_strategy with the same jobId creates the draft campaign; request_publish works on a draft campaign, not on a preview. Requires the Pro plan.",
     schema: getStrategyStatusSchema,
     handler: getStrategyStatus,
   },
@@ -383,7 +423,7 @@ export const TOOLS: readonly ToolDef[] = [
     title: "Create a draft campaign",
     hints: CREATES_DRAFT,
     description:
-      "Turns a completed generate_strategy preview into a draft campaign: the campaign with its ad groups, keywords, targeting, ad copy and extensions. It takes the same jobId once get_strategy_status reports completed, and request_publish works on the campaignId it returns. Costs 6 VibeAds credits plus 3 per ad group for image generation. The campaign is a draft: it is not live and spends no ad money. Each preview becomes one campaign. A second call with the same jobId returns an error naming the campaign the preview already created, unless an earlier call failed and left that draft empty, which the second call then fills. Business contact values given here override those sent to generate_strategy, so a missing phone can be supplied without regenerating. Requires a Pro or Max plan.",
+      "Turns a completed generate_strategy preview into a draft campaign: the campaign with its ad groups, keywords, targeting, ad copy and extensions. It takes the same jobId once get_strategy_status reports completed, and request_publish works on the campaignId it returns. Costs 6 VibeAds credits plus 3 per ad group for image generation. The campaign is a draft: it is not live and spends no ad money. Each preview becomes one campaign. A second call with the same jobId returns an error naming the campaign the preview already created, unless an earlier call failed and left that draft empty, which the second call then fills. Business contact values given here override those sent to generate_strategy, so a missing phone can be supplied without regenerating. Requires the Pro plan.",
     schema: applyStrategySchema,
     handler: applyStrategy,
   },
@@ -392,7 +432,7 @@ export const TOOLS: readonly ToolDef[] = [
     title: "List pending recommendations",
     hints: READ_ONLY,
     description:
-      "Lists the changes VibeAds recommends for the user's campaigns that are waiting for the user's decision, from the 25 most recent optimization sessions. Each session has a sessionId and its campaign; each recommendation has a recommendationId, the change it would make, the reason, a risk level, a blast radius (how much harm the change could do if it is wrong), the estimated impact, and applyWith: the tool and the exact arguments that carry it out, the recommendation's sessionId and recommendationId included (add_negative_keywords, set_keyword_status, set_max_cpc, set_daily_budget, or preview_ad_group then add_ad_group for a new ad group). approval says what that tool does with it: in_chat (it makes the change once the user agrees), approval_link (a budget increase of more than 20%; set_daily_budget returns a link the user opens in VibeAds), preview_then_add (a new ad group), in_vibeads (no tool makes this change from a chat; optimizeUrl is the campaign's Optimize tab, where the user approves it) or not_applicable (advice). Budget changes show the current and new daily budget. Carrying out one recommendation records the other recommendations in its session as rejected. Reading changes nothing. Requires a Pro or Max plan.",
+      "Lists the changes VibeAds recommends for the user's campaigns that are waiting for the user's decision, from the 25 most recent optimization sessions. Each session has a sessionId and its campaign; each recommendation has a recommendationId, the change it would make, the reason, a risk level, a blast radius (how much harm the change could do if it is wrong), the estimated impact, and applyWith: the tool and the exact arguments that carry it out, the recommendation's sessionId and recommendationId included (add_negative_keywords, set_keyword_status, set_max_cpc, set_daily_budget, or preview_ad_group then add_ad_group for a new ad group). approval says what that tool does with it: in_chat (it makes the change once the user agrees), approval_link (a budget increase of more than 20%; set_daily_budget returns a link the user opens in VibeAds), preview_then_add (a new ad group), in_vibeads (no tool makes this change from a chat; optimizeUrl is the campaign's Optimize tab, where the user approves it) or not_applicable (advice). Budget changes show the current and new daily budget. Carrying out one recommendation records the other recommendations in its session as rejected. Reading changes nothing. Requires the Pro plan.",
     schema: listRecommendationsSchema,
     handler: listRecommendations,
   },
@@ -402,7 +442,7 @@ export const TOOLS: readonly ToolDef[] = [
     // Saves a preview inside VibeAds; nothing in Google Ads changes.
     hints: CREATES_DRAFT,
     description:
-      "Writes a new ad group for one of the user's campaigns and shows what adding it would do, without adding anything: its keywords, its three ads, its landing page, its images, and the daily budget each ad group would get. It works for an ad group the user names (campaignId and name, for a service the campaign does not cover yet) or for the optimizer's recommended ad group (sessionId and recommendationId from list_recommendations, where approval is preview_then_add). add_ad_group adds it with the returned proposalId once the user agrees. Nothing changes in Google Ads, the campaign's budget is not changed, and no credits are charged. The preview expires after 24 hours. An assistant can preview 10 new ad groups a day. Requires a Pro or Max plan.",
+      "Writes a new ad group for one of the user's campaigns and shows what adding it would do, without adding anything: its keywords, its three ads, its landing page, its images, and the daily budget each ad group would get. It works for an ad group the user names (campaignId and name, for a service the campaign does not cover yet) or for the optimizer's recommended ad group (sessionId and recommendationId from list_recommendations, where approval is preview_then_add). add_ad_group adds it with the returned proposalId once the user agrees. Nothing changes in Google Ads, the campaign's budget is not changed, and no credits are charged. The preview expires after 24 hours. An assistant can preview 10 new ad groups a day. Requires the Pro plan.",
     schema: previewAdGroupSchema,
     handler: previewAdGroup,
   },
@@ -412,7 +452,7 @@ export const TOOLS: readonly ToolDef[] = [
     // Changes live Google Ads campaigns; adding the same preview twice returns the first result.
     hints: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
     description:
-      "Adds the ad group the user saw in preview_ad_group and agreed to, by its proposalId. On a published campaign it starts serving in Google Ads right away with its keywords and three ads, within the campaign's current daily budget, and VibeAds builds its landing page and generates images for it (3 credits). On a draft campaign it is saved and goes live when the campaign is published. If the preview came from a recommendation, adding it approves that recommendation, and the other recommendations in its session are recorded as rejected. Each preview can be added once; a repeat call returns the first result. An assistant can add 3 ad groups to a campaign a day. The user can pause or remove it from the campaign's Ad Groups tab in VibeAds. Requires a Pro or Max plan.",
+      "Adds the ad group the user saw in preview_ad_group and agreed to, by its proposalId. On a published campaign it starts serving in Google Ads right away with its keywords and three ads, within the campaign's current daily budget, and VibeAds builds its landing page and generates images for it (3 credits). On a draft campaign it is saved and goes live when the campaign is published. If the preview came from a recommendation, adding it approves that recommendation, and the other recommendations in its session are recorded as rejected. Each preview can be added once; a repeat call returns the first result. An assistant can add 3 ad groups to a campaign a day. The user can pause or remove it from the campaign's Ad Groups tab in VibeAds. Requires the Pro plan.",
     schema: addAdGroupSchema,
     handler: addAdGroup,
   },
@@ -424,7 +464,7 @@ export const TOOLS: readonly ToolDef[] = [
     // earlier pending approval link and makes a new one.
     hints: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
     description:
-      "Publishes a draft campaign to Google Ads, where it can spend its daily budget, billed to the advertiser's own Google Ads account. For a connection the user made by signing in to VibeAds, when the user allows AI assistants to publish Search campaigns up to a daily budget and this campaign is within it, publishing takes two calls. The first publishes nothing and returns needsConfirmation with dailyBudgetUsd, the most the campaign can spend a day. The second, with confirmedDailyBudget set to that amount once the user agrees to it, starts publishing and returns published true. In every other case (a connection made with a VibeAds API key, no such allowance or a budget over it, a Display or Meta campaign, or two campaigns already published this way in the last 24 hours) the reply has an approvalUrl, valid for 24 hours, with approvalReason: the user opens it in their browser, reviews the budget and approves it, which this connection cannot do. A publish or a new link cancels an earlier pending link for the same campaign. check_approval with the returned approvalId reports when publishing finishes and whether the campaign is live or was left paused. The campaign is a draft with ad groups: one listed by list_campaigns, or one apply_strategy created (a generate_strategy jobId is not a campaign). Without a Google Ads connection, the reply has a link for the user to connect it. With more than one Google Ads account, the first reply is choose_google_ads_account with the accounts, and customerId names the account the user picks, on the confirming call as well; the campaign is published to that account and no other. Requires a Pro or Max plan.",
+      "Publishes a draft campaign to Google Ads, where it can spend its daily budget, billed to the advertiser's own Google Ads account. For a connection the user made by signing in to VibeAds, when the user allows AI assistants to publish Search campaigns up to a daily budget and this campaign is within it, publishing takes two calls. The first publishes nothing and returns needsConfirmation with dailyBudgetUsd, the most the campaign can spend a day. The second, with confirmedDailyBudget set to that amount once the user agrees to it, starts publishing and returns published true. In every other case (a connection made with a VibeAds API key, no such allowance or a budget over it, a Display or Meta campaign, or two campaigns already published this way in the last 24 hours) the reply has an approvalUrl, valid for 24 hours, with approvalReason: the user opens it in their browser, reviews the budget and approves it, which this connection cannot do. A publish or a new link cancels an earlier pending link for the same campaign. check_approval with the returned approvalId reports when publishing finishes and whether the campaign is live or was left paused. The campaign is a draft with ad groups: one listed by list_campaigns, or one apply_strategy created (a generate_strategy jobId is not a campaign). Without a Google Ads connection, the reply has a link for the user to connect it. With more than one Google Ads account, the first reply is choose_google_ads_account with the accounts, and customerId names the account the user picks, on the confirming call as well; the campaign is published to that account and no other. Requires the Pro plan.",
     schema: requestPublishSchema,
     handler: requestPublish,
   },
@@ -434,7 +474,7 @@ export const TOOLS: readonly ToolDef[] = [
     // Copies campaigns into VibeAds; reads Google Ads and changes nothing there.
     hints: CREATES_DRAFT,
     description:
-      "Brings up to 3 campaigns the user chose from find_campaigns_to_import into VibeAds, by their googleCampaignIds. VibeAds copies each campaign's ad groups, keywords, ads, targeting and extensions and then manages it like a campaign it published: it syncs its numbers from Google Ads (starting now), its optimizer reviews it within 12 hours, and get_campaign_details, list_recommendations and pause_campaign work on it with the returned campaignId. Nothing changes in Google Ads. Costs 1 VibeAds credit per campaign. With more than one Google Ads account, customerId names the account the campaigns are in. Requires a Pro or Max plan.",
+      "Brings up to 3 campaigns the user chose from find_campaigns_to_import into VibeAds, by their googleCampaignIds. VibeAds copies each campaign's ad groups, keywords, ads, targeting and extensions and then manages it like a campaign it published: it syncs its numbers from Google Ads (starting now), its optimizer reviews it within 12 hours, and get_campaign_details, list_recommendations and pause_campaign work on it with the returned campaignId. Nothing changes in Google Ads. Costs 1 VibeAds credit per campaign. With more than one Google Ads account, customerId names the account the campaigns are in. Requires the Pro plan.",
     schema: importCampaignsSchema,
     handler: importCampaigns,
   },
@@ -444,7 +484,7 @@ export const TOOLS: readonly ToolDef[] = [
     // Stops a live campaign in Google Ads; pausing again changes nothing.
     hints: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
     description:
-      "Pauses one of the user's published campaigns in Google Ads, by its campaignId from list_campaigns or import_campaigns. While it is paused no ads show and nothing is spent. Nothing is deleted. resume_campaign starts it again, and so does Start ads on the campaign's page in VibeAds. A draft that is not in Google Ads yet has nothing to pause, and a campaign that is already paused is left as it is. Requires a Pro or Max plan.",
+      "Pauses one of the user's published campaigns in Google Ads, by its campaignId from list_campaigns or import_campaigns. While it is paused no ads show and nothing is spent. Nothing is deleted. resume_campaign starts it again, and so does Start ads on the campaign's page in VibeAds. A draft that is not in Google Ads yet has nothing to pause, and a campaign that is already paused is left as it is. Requires the Pro plan.",
     schema: pauseCampaignSchema,
     handler: pauseCampaign,
   },
@@ -454,7 +494,7 @@ export const TOOLS: readonly ToolDef[] = [
     // Starts spending again within the daily budget the user allows assistants; otherwise makes an approval link.
     hints: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
     description:
-      "Starts one of the user's paused campaigns again in Google Ads, where it can spend its daily budget, billed to the advertiser's own Google Ads account. It follows the same rules as request_publish. For a connection the user made by signing in to VibeAds, when the campaign's daily budget is within what the user allows AI assistants, it takes two calls: the first changes nothing and returns needsConfirmation with dailyBudgetUsd, and the second, with confirmedDailyBudget set to that amount once the user agrees to it, starts the campaign, and VibeAds emails the user that it started. A campaign can be started this way twice a day. In other cases (a connection made with a VibeAds API key, a budget over the allowance, or a third start in a day) the reply has an approvalUrl the user opens in VibeAds, with approvalReason, and nothing changes until they approve it (check_approval reports the outcome). A campaign that is already running is left as it is. pause_campaign pauses it again, and so does Undo on the campaign's Optimize tab in VibeAds. Requires a Pro or Max plan.",
+      "Starts one of the user's paused campaigns again in Google Ads, where it can spend its daily budget, billed to the advertiser's own Google Ads account. It follows the same rules as request_publish. For a connection the user made by signing in to VibeAds, when the campaign's daily budget is within what the user allows AI assistants, it takes two calls: the first changes nothing and returns needsConfirmation with dailyBudgetUsd, and the second, with confirmedDailyBudget set to that amount once the user agrees to it, starts the campaign, and VibeAds emails the user that it started. A campaign can be started this way twice a day. In other cases (a connection made with a VibeAds API key, a budget over the allowance, or a third start in a day) the reply has an approvalUrl the user opens in VibeAds, with approvalReason, and nothing changes until they approve it (check_approval reports the outcome). A campaign that is already running is left as it is. pause_campaign pauses it again, and so does Undo on the campaign's Optimize tab in VibeAds. Requires the Pro plan.",
     schema: resumeCampaignSchema,
     handler: resumeCampaign,
   },
@@ -464,7 +504,7 @@ export const TOOLS: readonly ToolDef[] = [
     // Changes a live campaign; adding one that is already there changes nothing.
     hints: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
     description:
-      "Adds up to 20 negative keywords to a published campaign in Google Ads right away: to the whole campaign, or to one ad group with adGroup. Searches a negative keyword matches stop showing the campaign's ads. Match types are EXACT and PHRASE (the default); a one-word PHRASE negative blocks every search containing that word. A negative that would block one of the campaign's own keywords, or one already there, is left out, and the reply lists them with the reason. The change is listed on the campaign's Optimize tab in VibeAds, where Undo removes it. An assistant can make 20 changes to a campaign a day, adding up to 100 keywords and negative keywords. With sessionId and recommendationId, it carries out that recommendation from list_recommendations, whose applyWith gives these arguments: VibeAds checks they are the recommendation's, records it as approved, and measures the change, rolling it back if the campaign's results get worse. Requires a Pro or Max plan.",
+      "Adds up to 20 negative keywords to a published campaign in Google Ads right away: to the whole campaign, or to one ad group with adGroup. Searches a negative keyword matches stop showing the campaign's ads. Match types are EXACT and PHRASE (the default); a one-word PHRASE negative blocks every search containing that word. A negative that would block one of the campaign's own keywords, or one already there, is left out, and the reply lists them with the reason. The change is listed on the campaign's Optimize tab in VibeAds, where Undo removes it. An assistant can make 20 changes to a campaign a day, adding up to 100 keywords and negative keywords. With sessionId and recommendationId, it carries out that recommendation from list_recommendations, whose applyWith gives these arguments: VibeAds checks they are the recommendation's, records it as approved, and measures the change, rolling it back if the campaign's results get worse. Requires the Pro plan.",
     schema: addNegativeKeywordsSchema,
     handler: addNegativeKeywords,
   },
@@ -474,7 +514,7 @@ export const TOOLS: readonly ToolDef[] = [
     // Changes a live campaign; adding one that is already there changes nothing.
     hints: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
     description:
-      "Adds up to 20 keywords to one ad group of a published campaign in Google Ads right away. They bid the ad group's default max CPC and spend within the campaign's existing daily budget. Match types are EXACT and PHRASE (the default); \"near me\" and similar words come off, as Google's editorial rules ask. A keyword already in the ad group, or one a negative keyword in the campaign blocks, is left out, and the reply says why. The change is listed on the campaign's Optimize tab in VibeAds, where Undo removes the keywords. Requires a Pro or Max plan.",
+      "Adds up to 20 keywords to one ad group of a published campaign in Google Ads right away. They bid the ad group's default max CPC and spend within the campaign's existing daily budget. Match types are EXACT and PHRASE (the default); \"near me\" and similar words come off, as Google's editorial rules ask. A keyword already in the ad group, or one a negative keyword in the campaign blocks, is left out, and the reply says why. The change is listed on the campaign's Optimize tab in VibeAds, where Undo removes the keywords. Requires the Pro plan.",
     schema: addKeywordsSchema,
     handler: addKeywords,
   },
@@ -484,7 +524,7 @@ export const TOOLS: readonly ToolDef[] = [
     // Changes a live campaign; setting the status it already has changes nothing.
     hints: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
     description:
-      "Pauses up to 20 keywords of a published campaign in Google Ads right away, or turns paused ones back on (status paused or enabled). A paused keyword shows no ads and spends nothing; one turned back on spends within the campaign's daily budget. Keywords are named by their text, with matchType or adGroup when two ad groups hold the same text, as list_keywords shows them. The change is listed on the campaign's Optimize tab in VibeAds, where Undo reverses it. With sessionId and recommendationId, it carries out that recommendation from list_recommendations, whose applyWith gives these arguments: VibeAds checks they are the recommendation's, records it as approved, and measures the change, rolling it back if the campaign's results get worse. Requires a Pro or Max plan.",
+      "Pauses up to 20 keywords of a published campaign in Google Ads right away, or turns paused ones back on (status paused or enabled). A paused keyword shows no ads and spends nothing; one turned back on spends within the campaign's daily budget. Keywords are named by their text, with matchType or adGroup when two ad groups hold the same text, as list_keywords shows them. The change is listed on the campaign's Optimize tab in VibeAds, where Undo reverses it. With sessionId and recommendationId, it carries out that recommendation from list_recommendations, whose applyWith gives these arguments: VibeAds checks they are the recommendation's, records it as approved, and measures the change, rolling it back if the campaign's results get worse. Requires the Pro plan.",
     schema: setKeywordStatusSchema,
     handler: setKeywordStatus,
   },
@@ -494,7 +534,7 @@ export const TOOLS: readonly ToolDef[] = [
     // Changes a live campaign's bids, or makes an approval link for a large raise.
     hints: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
     description:
-      "Sets the max CPC (the most Google charges for one click) of one ad group, of one keyword in it, or of up to 20 keywords each with its own bid (keywords), on a published campaign that uses Manual CPC bidding; on other bidding strategies Google sets the bids and the reply says so. A decrease, or an increase up to double the current max CPC and at most $50 a click, changes in Google Ads right away, within the campaign's daily budget, and is listed on the campaign's Optimize tab in VibeAds, where Undo puts the old max CPC back. A larger increase is a change the user approves: the reply has approvalRequired and an approvalUrl they open in VibeAds, and nothing changes until then (check_approval reports the outcome). Over $100 a click is refused. Keywords with a max CPC of their own keep it when their ad group's changes. In a keywords list each bid follows the same limits, and a list with a larger increase changes nothing. With sessionId and recommendationId, it carries out that recommendation from list_recommendations, whose applyWith gives these arguments: VibeAds checks they are the recommendation's, records it as approved, and measures the change, rolling it back if the campaign's results get worse. Requires a Pro or Max plan.",
+      "Sets the max CPC (the most Google charges for one click) of one ad group, of one keyword in it, or of up to 20 keywords each with its own bid (keywords), on a published campaign that uses Manual CPC bidding; on other bidding strategies Google sets the bids and the reply says so. A decrease, or an increase up to double the current max CPC and at most $50 a click, changes in Google Ads right away, within the campaign's daily budget, and is listed on the campaign's Optimize tab in VibeAds, where Undo puts the old max CPC back. A larger increase is a change the user approves: the reply has approvalRequired and an approvalUrl they open in VibeAds, and nothing changes until then (check_approval reports the outcome). Over $100 a click is refused. Keywords with a max CPC of their own keep it when their ad group's changes. In a keywords list each bid follows the same limits, and a list with a larger increase changes nothing. With sessionId and recommendationId, it carries out that recommendation from list_recommendations, whose applyWith gives these arguments: VibeAds checks they are the recommendation's, records it as approved, and measures the change, rolling it back if the campaign's results get worse. Requires the Pro plan.",
     schema: setMaxCpcSchema,
     handler: setMaxCpc,
   },
@@ -504,7 +544,7 @@ export const TOOLS: readonly ToolDef[] = [
     // Changes how much a live campaign can spend, or makes an approval link for a large raise.
     hints: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
     description:
-      "Sets a published campaign's daily budget, in dollars. A decrease, or an increase of up to 20%, changes in Google Ads right away and is listed on the campaign's Optimize tab in VibeAds, where Undo puts the old budget back. The 20% is measured from the lowest daily budget the campaign had in the last 24 hours. A larger increase, or any increase from a connection made with a VibeAds API key, is a change the user approves: the reply has approvalRequired and an approvalUrl they open in VibeAds, and nothing changes until then (check_approval reports the outcome). An assistant can change a campaign's daily budget 3 times a day. With sessionId and recommendationId, it carries out that recommendation from list_recommendations, whose applyWith gives these arguments: VibeAds checks they are the recommendation's, records it as approved, and measures the change, rolling it back if the campaign's results get worse. Requires a Pro or Max plan.",
+      "Sets a published campaign's daily budget, in dollars. A decrease, or an increase of up to 20%, changes in Google Ads right away and is listed on the campaign's Optimize tab in VibeAds, where Undo puts the old budget back. The 20% is measured from the lowest daily budget the campaign had in the last 24 hours. A larger increase, or any increase from a connection made with a VibeAds API key, is a change the user approves: the reply has approvalRequired and an approvalUrl they open in VibeAds, and nothing changes until then (check_approval reports the outcome). An assistant can change a campaign's daily budget 3 times a day. With sessionId and recommendationId, it carries out that recommendation from list_recommendations, whose applyWith gives these arguments: VibeAds checks they are the recommendation's, records it as approved, and measures the change, rolling it back if the campaign's results get worse. Requires the Pro plan.",
     schema: setDailyBudgetSchema,
     handler: setDailyBudget,
   },
@@ -514,7 +554,7 @@ export const TOOLS: readonly ToolDef[] = [
     // Writes to Google Ads; a dismissed recommendation cannot be restored.
     hints: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
     description:
-      "Dismisses one of Google's recommendations by its resourceName from list_google_recommendations: Google stops showing it on the account's Recommendations page. No campaign, budget, keyword or ad changes. Requires a Pro or Max plan.",
+      "Dismisses one of Google's recommendations by its resourceName from list_google_recommendations: Google stops showing it on the account's Recommendations page. No campaign, budget, keyword or ad changes. Requires the Pro plan.",
     schema: dismissGoogleRecommendationSchema,
     handler: dismissGoogleRecommendation,
   },
@@ -523,7 +563,7 @@ export const TOOLS: readonly ToolDef[] = [
     title: "Check an approval",
     hints: READ_ONLY,
     description:
-      "Reports on an approval: a link created by request_publish, a publish request_publish started itself (published true), or a link set_daily_budget, set_max_cpc or resume_campaign returned (approvalRequired). actionType says which: publish_campaign or apply_recommendation. status is one of: pending, approved, rejected, expired, executing, executed, failed. Pending means the user has not yet approved the link, which happens in their browser and not through this connection. For apply_recommendation, change says what it is (budget_increase, bid_change or resume_campaign), and executed means the change was made in Google Ads. For publish_campaign, executed means a publish job started, not that ads are serving: publishJob.status is processing, queued, completed or failed, with the current step and any error. Once publishJob.status is completed the campaign is in Google Ads, and publishJob.campaignStatus says whether ads can show. ENABLED: the campaign is live, can spend its daily budget, and can be paused from the dashboard. PAUSED: no ads are showing and nothing is being spent; publishJob.pausedMessage says why, and the campaign's page in VibeAds can start it. publishJob.billingMessage, when present, means Google Ads has no approved payment method, so no ads show and nothing is spent until one is added. Without campaignStatus, the campaign is in Google Ads and list_campaigns shows its status. Requires a Pro or Max plan.",
+      "Reports on an approval: a link created by request_publish, a publish request_publish started itself (published true), or a link set_daily_budget, set_max_cpc or resume_campaign returned (approvalRequired). actionType says which: publish_campaign or apply_recommendation. status is one of: pending, approved, rejected, expired, executing, executed, failed. Pending means the user has not yet approved the link, which happens in their browser and not through this connection. For apply_recommendation, change says what it is (budget_increase, bid_change or resume_campaign), and executed means the change was made in Google Ads. For publish_campaign, executed means a publish job started, not that ads are serving: publishJob.status is processing, queued, completed or failed, with the current step and any error. Once publishJob.status is completed the campaign is in Google Ads, and publishJob.campaignStatus says whether ads can show. ENABLED: the campaign is live, can spend its daily budget, and can be paused from the dashboard. PAUSED: no ads are showing and nothing is being spent; publishJob.pausedMessage says why, and the campaign's page in VibeAds can start it. publishJob.billingMessage, when present, means Google Ads has no approved payment method, so no ads show and nothing is spent until one is added. Without campaignStatus, the campaign is in Google Ads and list_campaigns shows its status. Requires the Pro plan.",
     schema: checkApprovalSchema,
     handler: checkApproval,
   },
