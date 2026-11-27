@@ -2,7 +2,7 @@
 # Local (stdio) server run straight from npm via npx. The only config a user
 # supplies is their VibeAds MCP API key (generate at
 # https://getvibeads.com/app/settings/mcp). Clients that can sign in with
-# OAuth (ChatGPT, Claude, Claude Code) can use the hosted server instead,
+# OAuth (ChatGPT, Claude, Muse, Grok, Claude Code) can use the hosted server instead,
 # https://getvibeads.com/api/mcp, with no key.
 startCommand:
   type: stdio

@@ -7,7 +7,7 @@
     "url": "https://github.com/vibeads/mcp",
     "source": "github"
   },
-  "version": "0.2.29",
+  "version": "0.2.30",
   "remotes": [
     {
       "type": "streamable-http",
@@ -27,7 +27,7 @@
     {
       "registryType": "npm",
       "identifier": "@vibeads/mcp",
-      "version": "0.2.29",
+      "version": "0.2.30",
       "transport": {
         "type": "stdio"
       },

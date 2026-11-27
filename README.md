@@ -10,11 +10,11 @@
 
 The official [Model Context Protocol](https://modelcontextprotocol.io) server for [VibeAds](https://getvibeads.com). Ask your assistant questions like "which search terms are wasting my budget?" or "what's my account health score?" and get answers pulled from your live campaign data.
 
-Unlike generic Google Ads MCP servers, this one is pre-tuned for **local service businesses** and rolls up 35+ diagnostic rules into a single 0-100 account health score across 6 dimensions. On Pro/Max plans it can also draft campaign strategies, apply guarded optimizations, edit keywords, bids and budgets, add ad groups, and publish, with you confirming anything that spends money.
+Unlike generic Google Ads MCP servers, this one is pre-tuned for **local service businesses** and rolls up 35+ diagnostic rules into a single 0-100 account health score across 6 dimensions. On the Pro plan it can also draft campaign strategies, apply guarded optimizations, edit keywords, bids and budgets, add ad groups, and publish, with you confirming anything that spends money.
 
-There are two ways to connect, and both reach the same 29 tools:
+There are two ways to connect, and both reach the same 33 tools:
 
-- **Sign in (OAuth).** In ChatGPT, install VibeAds from ChatGPT's plugin directory (US listing). In Claude, Muse or Claude Code, or in ChatGPT outside the US, add the hosted server, `https://getvibeads.com/api/mcp`. Then sign in to VibeAds when it asks. No key and nothing to install.
+- **Sign in (OAuth).** In ChatGPT, install VibeAds from ChatGPT's plugin directory (US listing). In Claude, Muse, Grok, Grok Bot or Claude Code, or in ChatGPT outside the US, add the hosted server, `https://getvibeads.com/api/mcp`. Then sign in to VibeAds when it asks. No key and nothing to install.
 - **API key.** For Cursor, Cline, Windsurf and any client that can't sign in: create a `vba_mcp_` key and use this npm package, or send the key to the hosted server in a header.
 
 ---
@@ -25,7 +25,8 @@ There are two ways to connect, and both reach the same 29 tools:
 - 📊 **Account Health Score 0-100:** weighted across 6 dimensions (Tracking, Keywords, Budget, Creative, Targeting, Performance)
 - 🔍 **Search term waste detection:** finds every dollar burning on zero-conversion terms
 - 💡 **Diagnostic rollup:** 35+ rules from VibeAds' optimization engine, ranked by severity
-- ✍️ **Write tools (Pro/Max):** draft strategies, apply optimizations, edit keywords, bids and budgets, and publish through the VibeAds gateway
+- 📍 **Google Business Profile:** reads VibeAds' check-up of the business's profile (problems found, details, calls and website visits), where the check-up is on for the account
+- ✍️ **Write tools (Pro):** draft strategies, apply optimizations, edit keywords, bids and budgets, and publish through the VibeAds gateway
 - 🔐 **Sign in or use a key:** OAuth sign-in for assistants that support it, a revocable API key for everything else. Your Google login never reaches the assistant
 - 🔒 **Safe by design:** read tools can't modify anything; write tools run inside VibeAds' safety guardrails, and nothing spends money without you confirming it
 - ⚡ **No GAQL required:** ask questions in natural language, get markdown answers
@@ -246,33 +247,37 @@ Works right after you connect Google Ads, before anything is imported:
 | `get_performance_report` | One campaign's or a whole account's figures for a period you choose (a preset or two dates, up to 90 days), read live from Google Ads, optionally by day, device, hour, ad group, keyword or location. Money in the account's currency. VibeAds builds every query; the assistant only picks the period and the breakdown |
 | `audit_google_ads_account` | An audit of one connected Google Ads account, read live from Google Ads: up to 25 Search campaigns over the last 30 days, whether or not they are in VibeAds, with a 0-100 health score and grade for the account and each campaign, the issues grouped by check with what fixes each in Google Ads, and each campaign's costliest search terms with clicks and no conversions. One audit per account is kept for 24 hours |
 | `list_keywords` | One published campaign's ad groups, keywords and negative keywords, read live from Google Ads: match type, status, max CPC and 30 days of clicks, cost and conversions |
-| `research_keywords` | Keyword ideas from Google's Keyword Planner for seed keywords, a web page or both, in the places you name: average monthly searches, competition and top-of-page bid range. Pro/Max, 2 credits (a repeat within 90 days is free) |
+| `research_keywords` | Keyword ideas from Google's Keyword Planner for seed keywords, a web page or both, in the places you name: average monthly searches, competition and top-of-page bid range. Pro, 2 credits (a repeat within 90 days is free) |
 | `list_google_ads_accounts` | Every connected Google Ads account, switched on or not, with the manager account (MCC) each client account sits under |
 | `list_google_recommendations` | Google's own recommendations for an account (its Recommendations page), with Google's estimate and whether each can be applied from the chat |
+| `get_google_profile` | The business's Google Business Profile as VibeAds checks it: a 0-100 score, the problems found and where each is fixed, the profile's details as Google shows them, and its calls, website visits, direction requests, views and top searches over the last 28 days, read live from Google. Only where the check-up is on for the account (it is being rolled out). Changes to the profile are made by the owner in VibeAds, never from a chat |
+| `get_ad_budget` | Where the ad budget stands when VibeAds runs a Google Ads account for the user, with a link to its page in VibeAds. Moves no money |
+| `ask_vibeads` | Answers a question about VibeAds itself from its public pages, with links |
+| `list_my_support_tickets` | The user's own VibeAds support tickets and their status |
 
-The read tools are **read-only**: they cannot create, modify, pause, or delete anything in your Google Ads account. They run server-side through the VibeAds gateway, the same whether you signed in or use a key. Read tools work on any plan, free tier included, except `research_keywords`, which needs Pro or Max.
+The read tools are **read-only**: they cannot create, modify, pause, or delete anything in your Google Ads account. They run server-side through the VibeAds gateway, the same whether you signed in or use a key. Read tools work on every account, one without a plan included, except `research_keywords`, which needs Pro.
 
-### Write tools (Pro/Max)
+### Write tools (Pro)
 
-Write tools run on the server-side VibeAds gateway, with a sign-in or an API key and nothing else (no Supabase or Google keys). Every call is rate-limited, approved optimizations are measured afterwards (smaller changes roll back automatically if metrics worsen), and **nothing that spends money happens without you confirming it**: an API key, or Claude Code signed in, gets an approval link you open in VibeAds; ChatGPT, Claude and Muse publish only within the daily limit you allow assistants, after you confirm the budget in the chat.
+Write tools run on the server-side VibeAds gateway, with a sign-in or an API key and nothing else (no Supabase or Google keys). Every call is rate-limited, approved optimizations are measured afterwards (smaller changes roll back automatically if metrics worsen), and **nothing that spends money happens without you confirming it**: an API key, or Claude Code signed in, gets an approval link you open in VibeAds; ChatGPT, Claude, Muse and Grok publish only within the daily limit you allow assistants, after you confirm the budget in the chat.
 
 | Tool | Purpose |
 |---|---|
-| `generate_strategy` | Draft a full campaign strategy (keywords, ad copy, 3+ ad groups) server-side, and on Max an ad group for each competitor you name. Costs 13 credits. Draft only: nothing is published, no money is spent |
+| `generate_strategy` | Draft a full campaign strategy server-side: keywords, ad copy, and an ad group for each of the business's services, as many as the budget carries. Brand and competitor ads are campaigns of their own in VibeAds, so a draft has none. Costs 13 credits. Draft only: nothing is published, no money is spent |
 | `get_strategy_status` | Poll a strategy job: status, phase, and drafted ad groups once complete |
 | `apply_strategy` | Turn a completed preview into a real draft campaign (ad groups, keywords, targeting, ad copy, extensions). Costs 6 credits + 3 per ad group for image generation. Draft only: not live, no ad money spent |
 | `list_recommendations` | Pending optimization recommendations, each with the tool and exact arguments that carry it out (its session and recommendation IDs included), or a link to approve it in VibeAds when no tool makes that change |
 | `preview_ad_group` | Show a new ad group (keywords, three ads, landing page plan) before it is added. Creates a preview only |
 | `add_ad_group` | Add a previewed ad group. On a published campaign it starts serving at once, within the campaign's budget |
-| `request_publish` | Publish a campaign that has ad groups. Publishing spends real money, so with an API key or Claude Code it returns a human-approval URL; ChatGPT, Claude and Muse publish a Search campaign within the daily limit you allow assistants once you confirm its budget in the chat, and get an approval URL otherwise. With more than one Google Ads account it asks which one, and publishes to that one only |
+| `request_publish` | Publish a campaign that has ad groups. Publishing spends real money, so with an API key or Claude Code it returns a human-approval URL; ChatGPT, Claude, Muse and Grok publish a Search campaign within the daily limit you allow assistants once you confirm its budget in the chat, and get an approval URL otherwise. When the Google login reaches more than one Google Ads account it lists them and asks which one, and publishes to that one only; an account VibeAds doesn't use yet can be chosen while the plan has room for it (Pro runs one) |
 | `import_campaigns` | Bring up to 3 campaigns from your Google Ads account into VibeAds, so its optimizer and reports cover them. Nothing changes in Google Ads. 1 credit each |
 | `pause_campaign` | Pause a live campaign in Google Ads |
 | `resume_campaign` | Start a paused campaign again, under the same rules as publishing: with an API key or Claude Code it returns a human-approval URL |
 | `add_negative_keywords` | Add up to 20 negative keywords to a campaign or one ad group, at once. One that would block the campaign's own keywords is left out |
 | `add_keywords` | Add up to 20 keywords to one ad group, at once, at the ad group's default max CPC |
 | `set_keyword_status` | Pause keywords, or turn paused ones back on |
-| `set_max_cpc` | Set an ad group's, a keyword's or a list of keywords' max CPC on a Manual CPC campaign. Up to double and $50 a click at once; more returns an approval URL |
-| `set_daily_budget` | Set a campaign's daily budget. A decrease runs at once. An increase returns an approval URL with an API key or Claude Code; signed in to ChatGPT, Claude or Muse, up to 20% runs at once |
+| `set_max_cpc` | Set a Maximize Clicks campaign's own max CPC (every new campaign starts on Maximize Clicks), or an ad group's, a keyword's or a list of keywords' max CPC on a Manual CPC campaign. Up to double and $50 a click at once; more returns an approval URL |
+| `set_daily_budget` | Set a campaign's daily budget. A decrease runs at once. An increase returns an approval URL with an API key or Claude Code; signed in to ChatGPT, Claude, Muse or Grok, up to 20% runs at once |
 | `dismiss_google_recommendation` | Remove one of Google's recommendations from its list. No campaign changes |
 | `check_approval` | Poll a publish or change approval: pending → approved → executing → executed (or rejected / expired / failed) |
 
@@ -289,7 +294,7 @@ Every keyword, bid, budget and restart change is listed on the campaign's Optimi
 
 Steps 1–3 create rows only in VibeAds and spend VibeAds credits (13 for step 1; 6 + 3 per ad group for step 3). With an API key, step 5 is the only point where **ad** money is committed, and it can only happen in your browser: the key alone can never publish, so a leaked key still cannot spend.
 
-ChatGPT, Claude and Muse, connected by signing in, skip the link for a Search campaign whose daily budget is within the limit you allow assistants ($100 a day unless you change it or turn it off, in VibeAds Settings under Connected apps): in step 4 the assistant tells you the daily budget, and publishes only after you confirm it in the chat. VibeAds emails you when the campaign is live. A bigger campaign gets the approval link.
+ChatGPT, Claude, Muse and Grok, connected by signing in, skip the link for a Search campaign whose daily budget is within the limit you allow assistants ($100 a day unless you change it or turn it off, in VibeAds Settings under Connected apps): in step 4 the assistant tells you the daily budget, and publishes only after you confirm it in the chat. VibeAds emails you when the campaign is live. A bigger campaign gets the approval link.
 
 ---
 
@@ -320,8 +325,8 @@ For maximum security, revoke and replace an API key whenever a device changes ha
 
 ## Requirements
 
-- **Active VibeAds account**: sign-in and keys work on every plan, the free plan included
-- **Pro or Max plan**: needed for the write tools (read tools work on any plan)
+- **Active VibeAds account**: sign-in and keys work on every account
+- **Pro plan**: needed for the write tools (read tools work on every account)
 - **Google Ads connected to VibeAds**: for live numbers, importing and publishing. Connect it in VibeAds Settings, or from the link the assistant gives you when it needs it
 - **At least one published or imported campaign**: diagnostics need synced data from Google Ads
 - **Node.js ≥ 20**: only for this npm package (`npx` runs it); signing in or using the hosted server needs nothing installed
