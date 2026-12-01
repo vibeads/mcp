@@ -122,7 +122,12 @@ export const SERVER_INSTRUCTIONS =
   "VibeAds runs Google Ads (Google Search ads) for local home-service businesses: plumbers, HVAC, " +
   "electricians, roofers, cleaners, landscapers, pest control and similar trades. It answers how a business's " +
   "Google Ads are doing, what is wasting its ad budget and what to fix, and it drafts and publishes new Google " +
-  "Ads campaigns. list_campaigns lists the user's campaigns in VibeAds, their Google Ads campaigns included, " +
+  "Ads campaigns. It works for businesses in the United States, Canada (outside Quebec), Australia, New Zealand " +
+  "and the United Kingdom, and builds each campaign for the business's country: its words, click prices, " +
+  "currency, postcodes and the licence numbers the law puts in its ads. Budgets and bids in these tools are in US " +
+  "dollars, and VibeAds converts them for an account in Australian, New Zealand or Canadian dollars or pounds, " +
+  "replying with both amounts. ask_vibeads says what differs by country. " +
+  "list_campaigns lists the user's campaigns in VibeAds, their Google Ads campaigns included, " +
   "with or without a Google Ads connection. get_performance_report reads a campaign's or a whole Google Ads " +
   "account's figures live from Google Ads for a period the user chooses, split by day, device, hour, ad group, " +
   "keyword or location, and research_keywords looks up keyword ideas with Google's search volumes and bids. " +

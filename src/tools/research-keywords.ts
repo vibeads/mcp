@@ -30,9 +30,9 @@ export const researchKeywordsSchema = z.object({
       "1 to 10 places to research: a city with its state (\"Austin, TX\"), a ZIP code, a county, a state, or a whole country (\"United States\").",
     ),
   countryCode: z
-    .enum(["US", "CA", "GB", "DE", "FR", "ES", "IT", "NL"])
+    .enum(["US", "CA", "GB", "DE", "FR", "ES", "IT", "NL", "AU", "NZ"])
     .optional()
-    .describe("The country the places are in. Defaults to US."),
+    .describe("The country the places are in. Defaults to the country of the user's business."),
   limit: z
     .number()
     .int()
