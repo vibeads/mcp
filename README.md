@@ -14,7 +14,7 @@ Unlike generic Google Ads MCP servers, this one is pre-tuned for **local service
 
 There are two ways to connect, and both reach the same 33 tools:
 
-- **Sign in (OAuth).** In ChatGPT, install VibeAds from ChatGPT's plugin directory (US listing). In Claude, Muse, Grok, Grok Bot or Claude Code, or in ChatGPT outside the US, add the hosted server, `https://getvibeads.com/api/mcp`. Then sign in to VibeAds when it asks. No key and nothing to install.
+- **Sign in (OAuth).** In ChatGPT, install VibeAds from ChatGPT's plugin directory (listed in the US, Canada, the UK, Australia and New Zealand). In Claude, Muse, Grok, Grok Bot or Claude Code, or in ChatGPT in other countries, add the hosted server, `https://getvibeads.com/api/mcp`. Then sign in to VibeAds when it asks. No key and nothing to install.
 - **API key.** For Cursor, Cline, Windsurf and any client that can't sign in: create a `vba_mcp_` key and use this npm package, or send the key to the hosted server in a header.
 
 ---
@@ -60,7 +60,7 @@ An approval link only works in your own signed-in VibeAds session, so neither a 
 
 #### ChatGPT, Claude and Muse
 
-In ChatGPT in the US, install VibeAds from the [plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6abe67afbe848191b0a82ea59762fca7): open Plugins, search for VibeAds and press Install plugin. Elsewhere, add the server address as a custom connector (Claude, Muse) or a custom MCP server (ChatGPT outside the US). Sign in to VibeAds when the assistant asks:
+In ChatGPT in the US, Canada, the UK, Australia and New Zealand, install VibeAds from the [plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6abe67afbe848191b0a82ea59762fca7): open Plugins, search for VibeAds and press Install plugin. Elsewhere, add the server address as a custom connector (Claude, Muse) or a custom MCP server (ChatGPT outside the US). Sign in to VibeAds when the assistant asks:
 
 ```
 https://getvibeads.com/api/mcp
